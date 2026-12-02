@@ -7,7 +7,7 @@
   Your library, your files – pick up exactly where you left off.</p>
 
   <p>
-    <img alt="Version" src="https://img.shields.io/badge/version-0.2.0-2ff3c6" />
+    <img alt="Version" src="https://img.shields.io/badge/version-0.5.0-2ff3c6" />
     <img alt="Platform" src="https://img.shields.io/badge/platform-Windows-1238a8" />
     <img alt="Built with Tauri" src="https://img.shields.io/badge/Tauri-2-24c8db" />
     <img alt="Svelte" src="https://img.shields.io/badge/Svelte-5-ff3e00" />
@@ -41,7 +41,8 @@
 - **Library view with covers** | a cover grid inspired by game launcher libraries, plus a compact list view.
 - **Continue listening** | your most recently played books sit at the top, one click to resume.
 - **Folders** | group books into your own folders (e.g. a series); a book can live in several folders.
-- **Search & sort** | find books by title or author, sort by title, author, last played or date added.
+- **Search, sort & filter** | find books by title or author, sort by title, author, last played or date added, filter by *New*, *In progress* or *Finished*.
+- **Watched folders** | new audiobooks in your watched folders are added automatically.
 - **Two kinds of audiobooks**
   - a **folder of chapter files** (every audio file becomes a chapter), or
   - a **single file with built-in chapters** (M4B/M4A chapters, MP3 chapter frames).
@@ -50,8 +51,17 @@
   - a **full screen player** with cover, chapter list, total progress and cumulative chapter times,
   - a **mini player** where the whole window shrinks to a small, always-on-top banner.
 - **Never lose your place** | progress is saved on pause, chapter change, seeking, every 15 seconds and when you close the app.
-- **Playback controls** | adjustable skip times, speed from 0.8× to 2× without chipmunk voices, volume, optional rewind on resume.
-- **Personal look** | frosted glass design, custom accent colour or an accent that automatically matches the cover of the book you're listening to.
+- **Playback controls** | adjustable skip times, speed from 0.5× to 3× in 0.05× steps without chipmunk voices, volume, optional rewind on resume.
+- **Voice boost & skip silence** | evens out quiet and loud passages, and plays pauses in the recording faster.
+- **Keyboard shortcuts** | play, skip, chapters, volume, speed and bookmarks without the mouse.
+- **Listening statistics** | listening time today, this week and in total, a 14-day chart, and the time left at your current speed.
+- **Sleep timer** | stop after 5–90 minutes or at the end of the chapter, with a gentle fade-out and *+5 minutes*.
+- **Bookmarks** | mark a position, add a note and jump back to it later.
+- **Media keys** | play/pause, skip and chapter keys on your keyboard or headset, plus the Windows media overlay.
+- **Finished status** | finished books are marked as such; mark books as finished or unheard by hand.
+- **Personal look** | frosted glass design, light/dark theme, custom accent colour or an accent that automatically matches the cover of the book you're listening to.
+- **Your language** | English and German built in, add your own translation as a JSON file.
+- **Automatic updates** | check for new versions in the settings or let ChapterOne update itself on start.
 - **Fully offline** | no account, no cloud, no tracking. Your files stay where they are.
 
 ---
@@ -68,7 +78,9 @@
 
 ### Update
 
-Download the newer `.msi` and install it over the existing version – no need to uninstall first. Your library, folders and settings are kept.
+From version 0.4.0 on, ChapterOne updates itself: *Settings → Updates → Check for updates*, or turn on *Update automatically* to install new versions on start. Your library, folders and settings are kept.
+
+Older versions: download the newer installer and install it over the existing version – no need to uninstall first.
 
 ### Uninstall
 
@@ -105,9 +117,30 @@ Title, author and cover are read from the file tags. For folders, an image calle
 | Jump to a chapter | Click it in the chapter list of the big player |
 | Skip back / forward | The circular arrow buttons (default 30 s, configurable) |
 | Previous / next chapter | The ⏮ / ⏭ buttons |
-| Change speed | Click the speed pill (e.g. `1×`) in the big player |
+| Change speed | Click the speed pill (e.g. `1×`) in the big player: slider, −/+ in 0.05× steps and presets |
+| Sleep timer | The moon icon in the player bar or big player; it shows the time left while active |
+| Set a bookmark | The bookmark icon in the big player; add a note in the *Bookmarks* tab next to the chapters |
+| Jump to a bookmark | Click it in the *Bookmarks* tab |
+| Media keys | Play/pause, ⏮ / ⏭ (chapters) and the Windows media overlay work while ChapterOne runs |
 | Big player | Click the book in the player bar or the expand icon |
 | Mini player | The shrink icon in the player bar or big player; the expand icon brings the full window back |
+
+### Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| Space | Play / pause |
+| ← / → | Skip back / forward |
+| Shift + ← / → | Previous / next chapter |
+| ↑ / ↓ | Volume up / down |
+| M | Mute |
+| − / + | Slower / faster (0.05× steps) |
+| B | Add bookmark |
+| ? | Show the shortcut list (*Settings → Keyboard shortcuts*) |
+
+Shortcuts work anywhere in the window while no text field is focused.
+
+A book counts as **finished** when less than 30 seconds are left. Finished books show a *Finished* badge, leave *Continue listening* and start from the beginning when you play them again. Use **⋯** → *Mark as finished* / *Mark as unheard* to change it by hand.
 
 The mini player stays on top of other windows (can be turned off in the settings) and can be dragged anywhere on screen.
 
@@ -124,17 +157,25 @@ Open them with the sliders icon in the top bar.
 | Section | Option |
 | --- | --- |
 | **Playback** | Skip back / skip forward duration (5–60 s) |
-| | Default speed |
+| | Default speed (0.5×–3×) |
+| | Voice boost – evens out quiet and loud passages |
+| | Skip silence – plays pauses in the recording faster |
 | | Rewind on resume – go back a few seconds after a pause to get back into the story |
 | | Auto-play next chapter – turn off to stop at the end of each chapter |
 | | Show remaining time instead of chapter length |
 | | Load the last played book on start |
-| **Library** | Show *Continue listening* |
+| **Library** | Watched folders – new books in them are added automatically, *Scan now* checks immediately |
+| | Show *Continue listening* |
 | | Cover size |
-| **Appearance** | Accent colour (presets or any custom colour) |
+| **Appearance** | Theme (system, light, dark) |
+| | Accent colour (presets or any custom colour) |
 | | Accent from cover – the UI takes on the colour of the book you're listening to |
-| | Animated background, cover in background |
+| | Colourful background, animated background, cover in background |
+| **Language** | App language, folder for your own translations |
 | **Mini player** | Always on top |
+| **Statistics** | Listening time today, last 7 days and in total, books finished, last 14 days as a chart |
+| **Keyboard shortcuts** | List of all shortcuts |
+| **Updates** | Check for updates, update automatically on start |
 
 *Reset all* restores the defaults.
 
@@ -161,7 +202,11 @@ Everything is stored locally in `%APPDATA%\de.chapterone.app`:
 | --- | --- |
 | `library.json` | Your books, chapters and listening progress |
 | `groups.json` | Your folders |
+| `bookmarks.json` | Your bookmarks |
+| `stats.json` | Listening time per day |
 | `settings.json` | Your settings |
+| `watch.json` | Watched folders |
+| `languages\` | Your own translations |
 | `covers\` | Covers extracted from audio files |
 
 Files are written atomically, so a crash or power loss can't corrupt them. If `library.json` ever becomes unreadable, it is kept as `library.json.bak` instead of being overwritten.
@@ -225,22 +270,28 @@ cd src-tauri && cargo test  # Rust unit tests (natural sort, chapter spans)
 
 ```
 src/                     Svelte frontend
-├─ routes/+page.svelte   App shell: views, window/mini-player handling, accent colour
+├─ routes/+page.svelte   App shell: views, window/mini-player handling, accent colour, keyboard shortcuts
 ├─ app.css               Design tokens and shared glass styles
 └─ lib/
-   ├─ player.svelte.ts   Player (audio element), library/settings/folder state
+   ├─ player.svelte.ts   Player (audio element, effects, sleep timer, media keys), library/settings/folder/bookmark/stats state
+   ├─ updater.svelte.ts  Update check and install via GitHub releases
    ├─ accent.ts          Accent colour + cover colour extraction
    ├─ Library.svelte     Library: search, sort, folders, grid/list, context menu
    ├─ AddDialog.svelte   Add dialog with scan preview
-   ├─ FullPlayer.svelte  Big player with chapter list
+   ├─ FullPlayer.svelte  Big player with chapter list and bookmarks
+   ├─ Sleep.svelte       Sleep timer button and menu
+   ├─ Speed.svelte       Speed popover (slider, steps, presets)
    ├─ PlayerBar.svelte   Bottom player bar
    ├─ Compact.svelte     Mini player banner
-   ├─ Settings.svelte    Settings dialog
+   ├─ Settings.svelte    Settings incl. statistics and shortcut list
+   ├─ i18n.svelte.ts     Translations (locales/ + user JSON files)
    └─ …                  Titlebar, Controls, Seek, Volume, Cover, Icon, Ambient
 src-tauri/               Rust backend
 ├─ src/lib.rs            Store, persistence, Tauri commands, asset scope
 ├─ src/library.rs        Scanning folders/files, chapters, covers
-└─ tauri.conf.json       App/window/bundle configuration
+├─ src/watch.rs          Finding new books in watched folders
+└─ tauri.conf.json       App/window/bundle/updater configuration
+.github/workflows/       Release build on version tags
 ```
 
 ---
@@ -253,7 +304,12 @@ Chromium's media stack already decodes MP3, AAC/M4B, FLAC, Vorbis and Opus, supp
 - **Chapters** each chapter stores its `file`, `start_ms` and `duration_ms`. Folder books switch files on `ended`; books with built-in chapters stay in one file and the player tracks chapter boundaries on `timeupdate`.
 - **Progress** stored as `(chapter, position_ms)` per book and written via the `save_progress` command.
 - **File access** audio and covers are served through Tauri's asset protocol. The scope is empty by default; only folders/files that are in the library are allowed at runtime.
-- **Persistence** `library.json` is owned by Rust; `settings.json` and `groups.json` are plain JSON documents owned by the frontend (`load_doc` / `save_doc`, restricted to known names). All writes go to a temp file followed by a rename.
+- **Persistence** `library.json` is owned by Rust; `settings.json`, `groups.json`, `bookmarks.json` and `stats.json` are plain JSON documents owned by the frontend (`load_doc` / `save_doc`, restricted to known names). All writes go to a temp file followed by a rename.
+- **Finished status** derived from the progress (less than 30 s left), so it needs no extra storage.
+- **Audio effects** voice boost (a `DynamicsCompressorNode`) and skip silence (an `AnalyserNode` that raises the playback rate while the level stays low) run in a Web Audio graph that is only built once one of them is switched on. The audio element uses `crossOrigin="anonymous"`; the asset protocol answers with CORS headers, otherwise Web Audio would only get silence.
+- **Statistics** wall-clock playing time is added up per local day, so the speed doesn't change it.
+- **Media keys** via the browser's Media Session API, which WebView2 passes on to the Windows media controls.
+- **Updates** the [Tauri updater](https://v2.tauri.app/plugin/updater/) reads `latest.json` from the newest GitHub release; updates are signed and verified against the public key in `tauri.conf.json`.
 - **Window** the window is undecorated with a custom title bar; the mini player resizes the window and toggles always-on-top through the Tauri window API.
 
 ### Tauri commands
@@ -265,7 +321,15 @@ Chromium's media stack already decodes MP3, AAC/M4B, FLAC, Vorbis and Opus, supp
 | `add_book(path)` | Add a book (reuses the preview scan, de-duplicates by path) |
 | `remove_book(id)` | Remove a book and its extracted cover – never the audio files |
 | `save_progress(id, chapter, position_ms)` | Persist the listening position |
-| `load_doc(name)` / `save_doc(name, value)` | Read/write `settings` or `groups` |
+| `load_doc(name)` / `save_doc(name, value)` | Read/write `settings`, `groups`, `bookmarks` or `stats` |
+| `get_watch_folders` / `set_watch_folders(folders)` / `rescan` | Manage watched folders |
+| `list_languages` / `open_languages_folder` | User translations |
+
+### Releasing
+
+1. Bump the version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
+2. Commit, then push a tag: `git tag v0.5.0 && git push origin v0.5.0`.
+3. The *Release* workflow builds the installer, signs it with the `TAURI_SIGNING_PRIVATE_KEY` secret and publishes a GitHub release with `latest.json`. Installed apps pick it up from there.
 
 ---
 
@@ -273,13 +337,10 @@ Chromium's media stack already decodes MP3, AAC/M4B, FLAC, Vorbis and Opus, supp
 
 Ideas that are not implemented yet:
 
-- Sleep timer
-- Bookmarks
-- Media keys / Windows media overlay
-- Watching a library root folder for new books
+- Backup / export and import of library and progress
 - Editing title, author and cover
+- Series with order and "next part" suggestion
 - Drag & drop books onto folders
-- Automatic updates
 - macOS / Linux builds
 
 ---

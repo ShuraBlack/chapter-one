@@ -1,12 +1,12 @@
 <script lang="ts" module>
   // Survives switching to the big player and back.
-  const view = $state({ group: "", query: "" });
+  const view = $state({ group: "", query: "", status: "" as "" | "new" | "started" | "finished" });
 </script>
 
 <script lang="ts">
   import { invoke } from "@tauri-apps/api/core";
   import { ask } from "@tauri-apps/plugin-dialog";
-  import { library, player, groups, saveGroups, settings, saveSettings, bookProgress, fmt, type Book } from "./player.svelte";
+  import { library, player, groups, saveGroups, bookmarks, saveBookmarks, settings, saveSettings, bookProgress, bookStatus, setBookProgress, fmt, type Book } from "./player.svelte";
   import Cover from "./Cover.svelte";
   import Icon from "./Icon.svelte";
   import AddDialog from "./AddDialog.svelte";
@@ -22,7 +22,7 @@
   // A deleted group must not leave the library filtered to nothing.
   const group = $derived(groups.list.find((g) => g.id === view.group));
   const recent = $derived(
-    library.books.filter((b) => b.last_played).sort((a, b) => b.last_played! - a.last_played!).slice(0, 4),
+    library.books.filter((b) => b.last_played && bookStatus(b) === "started").sort((a, b) => b.last_played! - a.last_played!).slice(0, 4),
   );
   const SORTERS: Record<typeof settings.sort, (a: Book, b: Book) => number> = {
     title: (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }),
@@ -34,10 +34,11 @@
     const q = view.query.trim().toLowerCase();
     return library.books
       .filter((b) => !group || group.books.includes(b.id))
+      .filter((b) => !view.status || bookStatus(b) === view.status)
       .filter((b) => !q || b.title.toLowerCase().includes(q) || b.author?.toLowerCase().includes(q))
       .sort(SORTERS[settings.sort]);
   });
-  const showShelf = $derived(settings.showRecent && !group && !view.query && recent.length > 0);
+  const showShelf = $derived(settings.showRecent && !group && !view.query && !view.status && recent.length > 0);
 
   function setView(v: typeof settings.libraryView) {
     settings.libraryView = v;
@@ -89,6 +90,10 @@
     if (player.book?.id === b.id) player.unload();
     await invoke("remove_book", { id: b.id });
     library.books = library.books.filter((x) => x.id !== b.id);
+    if (bookmarks.byBook[b.id]) {
+      delete bookmarks.byBook[b.id];
+      saveBookmarks();
+    }
     if (groups.list.some((g) => g.books.includes(b.id))) {
       for (const g of groups.list) g.books = g.books.filter((x) => x !== b.id);
       saveGroups();
@@ -122,6 +127,12 @@
       <input type="search" placeholder={t("library.search")} bind:value={view.query} />
     </label>
     <div class="actions">
+      <select bind:value={view.status} title={t("status.filter")} aria-label={t("status.filter")}>
+        <option value="">{t("status.all")}</option>
+        <option value="new">{t("status.new")}</option>
+        <option value="started">{t("status.started")}</option>
+        <option value="finished">{t("status.finished")}</option>
+      </select>
       <select bind:value={settings.sort} onchange={saveSettings} title={t("library.sort")} aria-label={t("library.sort")}>
         <option value="title">{t("library.sortTitle")}</option>
         <option value="author">{t("library.sortAuthor")}</option>
@@ -204,6 +215,8 @@
               <div class="tile" oncontextmenu={(e) => openMenu(e, b)} role="listitem">
                 <button class="art" onclick={() => onopen(b)} title={b.title} onpointermove={glare}>
                   <Cover book={b} />
+                  {#if bookStatus(b) === "finished"}<span class="badge done"><Icon name="check" size={12} /> {t("status.finished")}</span>
+                  {:else if bookStatus(b) === "new"}<span class="badge">{t("status.new")}</span>{/if}
                   <span class="play" role="presentation" onclick={(e) => { e.stopPropagation(); player.load(b, true); }}>
                     <Icon name="play" size={20} />
                   </span>
@@ -230,7 +243,7 @@
                   <span class="sub col">{t("library.chapterCount", { n: b.chapters.length })}</span>
                   <span class="progress col">
                     <span class="bar"><span style="width:{bookProgress(b) * 100}%"></span></span>
-                    <span class="sub">{Math.round(bookProgress(b) * 100)} %</span>
+                    <span class="sub">{bookStatus(b) === "finished" ? t("status.finished") : `${Math.round(bookProgress(b) * 100)} %`}</span>
                   </span>
                   <span class="sub col time">{fmt(b.duration_ms)}</span>
                 </button>
@@ -250,6 +263,9 @@
   <div class="menu glass" style="left:{menu.x}px; top:{menu.y}px" role="menu">
     <button role="menuitem" onclick={() => { menu = null; onopen(b); }}>{t("library.open")}</button>
     <button role="menuitem" onclick={() => { menu = null; player.load(b, true); }}><Icon name="play" size={14} /> {t("player.play")}</button>
+    <button role="menuitem" onclick={() => { menu = null; setBookProgress(b, bookStatus(b) !== "finished"); }}>
+      <Icon name="check" size={14} /> {bookStatus(b) === "finished" ? t("status.markNew") : t("status.markFinished")}
+    </button>
     <div class="sep"></div>
     <div class="label">{t("library.folders")}</div>
     {#each groups.list as g (g.id)}
@@ -378,6 +394,12 @@
   .time { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
   .play-btn.small { width: 34px; height: 34px; flex: none; }
 
+  .badge {
+    position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; color: #fff;
+    background: rgba(0, 0, 0, .55); backdrop-filter: blur(6px);
+  }
+  .badge.done { color: var(--mint); }
   .menu {
     position: fixed; z-index: 40; width: 230px; padding: 6px; border-radius: 14px; background: var(--menu);
     display: flex; flex-direction: column; animation: pop .15s ease;

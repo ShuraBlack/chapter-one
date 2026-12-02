@@ -59,7 +59,7 @@ impl Store {
     /// Frontend-owned JSON documents; only known names so the webview can't pick arbitrary paths.
     fn doc_file(&self, name: &str) -> Result<PathBuf, String> {
         match name {
-            "settings" | "groups" => Ok(self.file.with_file_name(format!("{name}.json"))),
+            "settings" | "groups" | "bookmarks" | "stats" => Ok(self.file.with_file_name(format!("{name}.json"))),
             _ => Err(format!("unknown document: {name}")),
         }
     }

@@ -3,7 +3,7 @@
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { getCurrentWindow, LogicalSize, type PhysicalSize } from "@tauri-apps/api/window";
-  import { library, player, settings, loadSettings, loadGroups, coverUrl, type Book } from "$lib/player.svelte";
+  import { library, player, settings, loadSettings, loadGroups, loadBookmarks, loadStats, addBookmark, SPEED, coverUrl, type Book } from "$lib/player.svelte";
   import { applyAccent, coverColor } from "$lib/accent";
   import { listen } from "@tauri-apps/api/event";
   import { MediaQuery } from "svelte/reactivity";
@@ -15,7 +15,7 @@
   import PlayerBar from "$lib/PlayerBar.svelte";
   import FullPlayer from "$lib/FullPlayer.svelte";
   import Compact from "$lib/Compact.svelte";
-  import Settings from "$lib/Settings.svelte";
+  import Settings, { settingsView } from "$lib/Settings.svelte";
 
   let view = $state<"library" | "player" | "compact" | "settings">("library");
   // Book shown in the big player; may differ from the one playing.
@@ -25,7 +25,7 @@
 
   onMount(() => {
     // Settings first, so the restored book starts at the saved speed and volume.
-    Promise.all([loadSettings(), invoke<Book[]>("list_books"), loadGroups(), loadLanguages()]).then(([, books]) => {
+    Promise.all([loadSettings(), invoke<Book[]>("list_books"), loadGroups(), loadBookmarks(), loadStats(), loadLanguages()]).then(([, books]) => {
       library.books = books;
       if (settings.autoUpdate) checkForUpdate().then((u) => u && installUpdate());
       if (!settings.resumeOnStart) return;
@@ -51,6 +51,36 @@
     toast = text;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => (toast = ""), 4000);
+  }
+
+  // Shortcuts are listed in Settings → Keyboard shortcuts (SHORTCUTS).
+  function onkey(e: KeyboardEvent) {
+    // Typing in a field, or a combination that belongs to the system/WebView.
+    if (e.ctrlKey || e.altKey || e.metaKey || (e.target as Element).closest("input, textarea, select, [contenteditable]")) return;
+    if (e.key === "?") {
+      settingsView.section = "shortcuts";
+      view = "settings";
+      return;
+    }
+    if (!player.book) return;
+    const actions: Record<string, () => void> = {
+      " ": () => player.toggle(),
+      ArrowLeft: () => (e.shiftKey ? player.goto(player.chapter - 1, 0) : player.skip(-settings.skipBack)),
+      ArrowRight: () => (e.shiftKey ? player.goto(player.chapter + 1, 0) : player.skip(settings.skipForward)),
+      ArrowUp: () => player.setVolume(settings.volume + 0.05),
+      ArrowDown: () => player.setVolume(settings.volume - 0.05),
+      m: () => player.toggleMute(),
+      "-": () => player.setSpeed(settings.speed - SPEED.step),
+      "+": () => player.setSpeed(settings.speed + SPEED.step),
+      "=": () => player.setSpeed(settings.speed + SPEED.step), // "+" without Shift on US keyboards
+      b: () => addBookmark() && notify(t("bookmarks.added")),
+    };
+    const action = actions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!action) return;
+    e.preventDefault();
+    // Otherwise Space would also "click" the focused button on key up.
+    (document.activeElement as HTMLElement | null)?.blur();
+    action();
   }
 
   function openBook(b: Book) {
@@ -98,6 +128,8 @@
   const playerVisible = $derived(view === "player" && viewed && library.books.some((b) => b.id === viewed!.id));
   const barVisible = $derived(!!player.book && !(playerVisible && viewed!.id === player.book.id));
 </script>
+
+<svelte:window onkeydown={onkey} />
 
 {#if settings.ambient}<Ambient />{/if}
 

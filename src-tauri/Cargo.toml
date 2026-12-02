@@ -1,6 +1,6 @@
 [package]
 name = "chapterone"
-version = "0.4.0"
+version = "0.5.0"
 description = "Audiobook player"
 authors = ["ShuraBlack"]
 edition = "2024"

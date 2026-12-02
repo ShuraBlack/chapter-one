@@ -6,6 +6,7 @@
   import Seek from "./Seek.svelte";
   import Controls from "./Controls.svelte";
   import Volume from "./Volume.svelte";
+  import Sleep from "./Sleep.svelte";
 
   let { onopen, oncompact }: { onopen: () => void; oncompact: () => void } = $props();
   const book = $derived(player.book!);
@@ -26,6 +27,7 @@
   </div>
 
   <div class="right">
+    <Sleep />
     <Volume />
     <button class="icon-btn" onclick={oncompact} title={t("player.mini")} aria-label={t("player.mini")}><Icon name="shrink" /></button>
     <button class="icon-btn" onclick={onopen} title={t("player.big")} aria-label={t("player.big")}><Icon name="grow" /></button>

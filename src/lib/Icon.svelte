@@ -27,6 +27,8 @@
     edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
     trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
     check: "M5 12l5 5L20 7",
+    moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+    bookmark: "M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4z",
     settings: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
   };
   let { name, size = 20 }: { name: keyof typeof paths; size?: number } = $props();

@@ -1,9 +1,26 @@
+<script lang="ts" module>
+  import type { Key } from "./i18n.svelte";
+  const SECTIONS = ["playback", "library", "appearance", "language", "mini", "stats", "shortcuts", "updates"] as const;
+  /** Survives closing the settings; the "?" shortcut opens them on "shortcuts". */
+  export const settingsView = $state({ section: "playback" as (typeof SECTIONS)[number] });
+  export const SHORTCUTS: [keys: string, label: Key][] = [
+    ["Space", "keys.toggle"],
+    ["← / →", "keys.skip"],
+    ["Shift + ← / →", "keys.chapter"],
+    ["↑ / ↓", "keys.volume"],
+    ["M", "keys.mute"],
+    ["− / +", "keys.speed"],
+    ["B", "keys.bookmark"],
+    ["?", "keys.help"],
+  ];
+</script>
+
 <script lang="ts">
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { open } from "@tauri-apps/plugin-dialog";
   import { getVersion } from "@tauri-apps/api/app";
-  import { settings, saveSettings, resetSettings, player, SPEEDS, DEFAULT_ACCENT } from "./player.svelte";
+  import { settings, saveSettings, resetSettings, player, library, stats, dayKey, bookStatus, fmtSpeed, SPEED, DEFAULT_ACCENT } from "./player.svelte";
   import { t, i18n, loadLanguages, systemLanguage, template } from "./i18n.svelte";
   import Icon from "./Icon.svelte";
   import { updater, checkForUpdate, installUpdate } from "./updater.svelte";
@@ -12,9 +29,29 @@
   const SKIPS = [5, 10, 15, 30, 45, 60];
   const REWINDS = [0, 2, 3, 5, 10, 15, 30];
   const SWATCHES = [DEFAULT_ACCENT, "#4d8dff", "#a77bff", "#ff6bb5", "#ff7a59", "#ffb347", "#ffd84d", "#7be36b"];
-  const SECTIONS = ["playback", "library", "appearance", "language", "mini", "updates"] as const;
 
-  let section = $state<(typeof SECTIONS)[number]>("playback");
+  // Last 14 days, oldest first, for the bar chart.
+  const days = $derived(
+    Array.from({ length: 14 }, (_, i) => {
+      const d = new Date();
+      d.setDate(d.getDate() - 13 + i);
+      return { date: d, ms: stats.days[dayKey(d)] ?? 0 };
+    }),
+  );
+  const maxDay = $derived(Math.max(...days.map((d) => d.ms), 1));
+  const week = $derived(days.slice(7).reduce((s, d) => s + d.ms, 0));
+  const total = $derived(Object.values(stats.days).reduce((s, ms) => s + ms, 0));
+  const finished = $derived(library.books.filter((b) => bookStatus(b) === "finished").length);
+
+  function hm(ms: number) {
+    const m = Math.round(ms / 60_000);
+    return m < 60 ? t("stats.minutes", { m }) : t("stats.hours", { h: Math.floor(m / 60), m: m % 60 });
+  }
+
+  function toggleEffect() {
+    saveSettings();
+    player.applyEffects();
+  }
   let watched = $state<string[]>([]);
   let version = $state("");
 
@@ -51,7 +88,7 @@
     </header>
     <nav aria-label={t("settings.title")}>
       {#each SECTIONS as s}
-        <button class:on={section === s} aria-current={section === s ? "page" : undefined} onclick={() => (section = s)}>{t(`settings.${s}`)}</button>
+        <button class:on={settingsView.section === s} aria-current={settingsView.section === s ? "page" : undefined} onclick={() => (settingsView.section = s)}>{t(`settings.${s}`)}</button>
       {/each}
     </nav>
     <footer>
@@ -61,9 +98,9 @@
   </aside>
 
   <main>
-    <h2>{t(`settings.${section}`)}</h2>
+    <h2>{t(`settings.${settingsView.section}`)}</h2>
 
-    {#if section === "playback"}
+    {#if settingsView.section === "playback"}
       <label class="field">
         <span>{t("settings.skipBack")}</span>
         <select bind:value={settings.skipBack} onchange={saveSettings}>
@@ -78,9 +115,11 @@
       </label>
       <label class="field">
         <span>{t("settings.speed")}</span>
-        <select value={settings.speed} onchange={(e) => player.setSpeed(+e.currentTarget.value)}>
-          {#each SPEEDS as s}<option value={s}>{s}×</option>{/each}
-        </select>
+        <span class="speed">
+          <input type="range" class="slider" min={SPEED.min} max={SPEED.max} step={SPEED.step} value={settings.speed}
+            oninput={(e) => player.setSpeed(+e.currentTarget.value)} aria-label={t("settings.speed")} />
+          <b>{fmtSpeed(settings.speed)}</b>
+        </span>
       </label>
       <label class="field">
         <span>{t("settings.rewind")}<small>{t("settings.rewindHint")}</small></span>
@@ -97,10 +136,18 @@
         <input type="checkbox" class="switch" bind:checked={settings.remainingTime} onchange={saveSettings} />
       </label>
       <label class="field">
+        <span>{t("settings.voiceBoost")}<small>{t("settings.voiceBoostHint")}</small></span>
+        <input type="checkbox" class="switch" bind:checked={settings.voiceBoost} onchange={toggleEffect} />
+      </label>
+      <label class="field">
+        <span>{t("settings.skipSilence")}<small>{t("settings.skipSilenceHint")}</small></span>
+        <input type="checkbox" class="switch" bind:checked={settings.skipSilence} onchange={toggleEffect} />
+      </label>
+      <label class="field">
         <span>{t("settings.resume")}</span>
         <input type="checkbox" class="switch" bind:checked={settings.resumeOnStart} onchange={saveSettings} />
       </label>
-    {:else if section === "library"}
+    {:else if settingsView.section === "library"}
       <div class="field column">
         <span>{t("settings.watch")}<small>{t("settings.watchHint")}</small></span>
         {#each watched as folder (folder)}
@@ -124,7 +171,7 @@
         <span>{t("settings.tileSize")}</span>
         <input type="range" class="slider" min="120" max="260" step="10" bind:value={settings.tileSize} onchange={saveSettings} />
       </label>
-    {:else if section === "appearance"}
+    {:else if settingsView.section === "appearance"}
       <label class="field">
         <span>{t("settings.theme")}</span>
         <select bind:value={settings.theme} onchange={saveSettings}>
@@ -162,7 +209,7 @@
           <input type="checkbox" class="switch" bind:checked={settings.ambientCover} onchange={saveSettings} />
         </label>
       {/if}
-    {:else if section === "language"}
+    {:else if settingsView.section === "language"}
       <label class="field">
         <span>{t("settings.language")}</span>
         <select bind:value={settings.language} onchange={saveSettings}>
@@ -176,7 +223,35 @@
           <Icon name="folder" size={15} /> {t("settings.languageFolder")}
         </button>
       </div>
-    {:else if section === "mini"}
+    {:else if settingsView.section === "stats"}
+      <div class="tiles">
+        <div class="tile"><strong>{hm(stats.days[dayKey()] ?? 0)}</strong><small>{t("stats.today")}</small></div>
+        <div class="tile"><strong>{hm(week)}</strong><small>{t("stats.week")}</small></div>
+        <div class="tile"><strong>{hm(total)}</strong><small>{t("stats.total")}</small></div>
+        <div class="tile"><strong>{finished}</strong><small>{t("stats.finished")}</small></div>
+      </div>
+      <div class="field column">
+        <span>{t("stats.last14")}</span>
+        <ol class="chart" aria-label={t("stats.last14")}>
+          {#each days as d (d.date.getTime())}
+            {@const label = `${d.date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}: ${hm(d.ms)}`}
+            <li title={label} aria-label={label}>
+              <span class="value">{d.ms ? hm(d.ms) : ""}</span>
+              <span class="col" style="height:{(d.ms / maxDay) * 100}%"></span>
+              <small>{d.date.toLocaleDateString(undefined, { weekday: "narrow" })}</small>
+            </li>
+          {/each}
+        </ol>
+        <small>{t("stats.hint")}</small>
+      </div>
+    {:else if settingsView.section === "shortcuts"}
+      <div class="field column">
+        {#each SHORTCUTS as [keys, label]}
+          <div class="shortcut"><span>{t(label)}</span><kbd>{keys === "Space" ? t("keys.space") : keys}</kbd></div>
+        {/each}
+        <small>{t("keys.hint")}</small>
+      </div>
+    {:else if settingsView.section === "mini"}
       <label class="field">
         <span>{t("settings.onTop")}</span>
         <input type="checkbox" class="switch" bind:checked={settings.compactOnTop} onchange={saveSettings} />
@@ -240,6 +315,22 @@
   .icon-btn.small { width: 28px; height: 28px; flex: none; }
   .row { display: flex; gap: 8px; }
   .slider { width: 200px; }
+  .field .speed { flex-direction: row; align-items: center; gap: 10px; }
+  .speed b { width: 48px; text-align: right; font-variant-numeric: tabular-nums; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .tile { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: var(--glass); }
+  .tile strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .chart { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; height: 160px; margin: 0; padding: 0; list-style: none; }
+  .chart li { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
+  .col { width: min(70%, 22px); min-height: 2px; border-radius: 4px 4px 0 0; background: var(--mint); opacity: .85; transition: opacity .15s; }
+  .chart li:hover .col { opacity: 1; }
+  .value { position: absolute; top: 0; font-size: 11px; color: var(--text); white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .chart li:hover .value { opacity: 1; }
+  .shortcut { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  kbd {
+    font: 600 12px/1 inherit; padding: 5px 8px; border-radius: 6px; white-space: nowrap;
+    background: var(--inset); border: 1px solid var(--glass-border);
+  }
   .swatches { display: flex; gap: 10px; flex-wrap: wrap; transition: opacity .2s; }
   .swatches.dim { opacity: .45; }
   .swatch {
