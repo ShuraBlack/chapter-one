@@ -8,6 +8,7 @@
   import { listen } from "@tauri-apps/api/event";
   import { MediaQuery } from "svelte/reactivity";
   import { loadLanguages, setLanguage, t } from "$lib/i18n.svelte";
+  import { checkForUpdate, installUpdate } from "$lib/updater.svelte";
   import Ambient from "$lib/Ambient.svelte";
   import Titlebar from "$lib/Titlebar.svelte";
   import Library from "$lib/Library.svelte";
@@ -26,6 +27,7 @@
     // Settings first, so the restored book starts at the saved speed and volume.
     Promise.all([loadSettings(), invoke<Book[]>("list_books"), loadGroups(), loadLanguages()]).then(([, books]) => {
       library.books = books;
+      if (settings.autoUpdate) checkForUpdate().then((u) => u && installUpdate());
       if (!settings.resumeOnStart) return;
       const last = books.filter((b) => b.last_played).sort((a, b) => b.last_played! - a.last_played!)[0];
       if (last) player.load(library.books.find((b) => b.id === last.id)!);

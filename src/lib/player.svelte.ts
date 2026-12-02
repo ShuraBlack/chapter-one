@@ -39,6 +39,7 @@ const DEFAULT_SETTINGS = {
   libraryView: "grid" as "grid" | "list",
   sort: "title" as "title" | "author" | "recent" | "added",
   language: "auto", // "auto" = system language, else a language code
+  autoUpdate: false, // check GitHub releases on start and install right away
 };
 export const settings = $state({ ...DEFAULT_SETTINGS });
 

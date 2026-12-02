@@ -6,12 +6,13 @@
   import { settings, saveSettings, resetSettings, player, SPEEDS, DEFAULT_ACCENT } from "./player.svelte";
   import { t, i18n, loadLanguages, systemLanguage, template } from "./i18n.svelte";
   import Icon from "./Icon.svelte";
+  import { updater, checkForUpdate, installUpdate } from "./updater.svelte";
 
   let { onclose }: { onclose: () => void } = $props();
   const SKIPS = [5, 10, 15, 30, 45, 60];
   const REWINDS = [0, 2, 3, 5, 10, 15, 30];
   const SWATCHES = [DEFAULT_ACCENT, "#4d8dff", "#a77bff", "#ff6bb5", "#ff7a59", "#ffb347", "#ffd84d", "#7be36b"];
-  const SECTIONS = ["playback", "library", "appearance", "language", "mini"] as const;
+  const SECTIONS = ["playback", "library", "appearance", "language", "mini", "updates"] as const;
 
   let section = $state<(typeof SECTIONS)[number]>("playback");
   let watched = $state<string[]>([]);
@@ -175,10 +176,32 @@
           <Icon name="folder" size={15} /> {t("settings.languageFolder")}
         </button>
       </div>
-    {:else}
+    {:else if section === "mini"}
       <label class="field">
         <span>{t("settings.onTop")}</span>
         <input type="checkbox" class="switch" bind:checked={settings.compactOnTop} onchange={saveSettings} />
+      </label>
+    {:else}
+      <div class="field">
+        <span>
+          {t("settings.updateCurrent", { version })}
+          <small role="status">
+            {#if updater.status === "checking"}{t("settings.updateChecking")}
+            {:else if updater.status === "none"}{t("settings.updateNone")}
+            {:else if updater.status === "available"}{t("settings.updateAvailable", { version: updater.version })}
+            {:else if updater.status === "installing"}{t("settings.updateInstalling", { n: Math.round(updater.progress * 100) })}
+            {:else if updater.status === "error"}{t("settings.updateError", { error: updater.error })}{/if}
+          </small>
+        </span>
+        {#if updater.status === "available"}
+          <button class="pill" onclick={installUpdate}>{t("settings.updateInstall")}</button>
+        {:else}
+          <button class="pill" onclick={checkForUpdate} disabled={updater.status === "checking" || updater.status === "installing"}>{t("settings.updateCheck")}</button>
+        {/if}
+      </div>
+      <label class="field">
+        <span>{t("settings.updateAuto")}<small>{t("settings.updateAutoHint")}</small></span>
+        <input type="checkbox" class="switch" bind:checked={settings.autoUpdate} onchange={saveSettings} />
       </label>
     {/if}
   </main>
